@@ -1,0 +1,7 @@
+.env
+venv/
+sessions/
+__pycache__/
+.history/
+*.log
+email_auto_reply.gs

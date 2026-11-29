@@ -1,0 +1,30 @@
+name: JobAutoPilot
+on:
+  schedule:
+    - cron: "42 3 * * *"
+    - cron: "57 5 * * *"
+    - cron: "13 8 * * *"
+    - cron: "21 10 * * *"
+    - cron: "49 11 * * *"
+    - cron: "04 14 * * *"
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt && playwright install --with-deps chromium
+      - env:
+          HEADLESS: "true"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NAUKRI_USER: ${{ secrets.NAUKRI_USER }}
+          NAUKRI_PASS: ${{ secrets.NAUKRI_PASS }}
+          LINKEDIN_USER: ${{ secrets.LINKEDIN_USER }}
+          LINKEDIN_PASS: ${{ secrets.LINKEDIN_PASS }}
+          WELLFOUND_USER: ${{ secrets.WELLFOUND_USER }}
+          WELLFOUND_PASS: ${{ secrets.WELLFOUND_PASS }}
+        run: python main.py

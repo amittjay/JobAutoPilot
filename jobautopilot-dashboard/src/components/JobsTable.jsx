@@ -1,35 +1,35 @@
-import { useState } from "react";
-export default function JobsTable({ jobs, onApply }) {
-  const [detail, setDetail] = useState(null);
-  const openDetail = async (id) => { const d = await fetch(`http://localhost:5000/api/jobs/${id}`).then(r => r.json()); setDetail(d); };
-  if (!jobs || jobs.length === 0) return (<div className="card"><div className="card-head"><h3>Recent Jobs</h3><span>0 jobs</span></div><div style={{ padding: "28px 0", textAlign: "center", color: "#94a3b8" }}><p style={{ fontSize: "18px", color: "#fff", margin: "0 0 8px" }}>No jobs yet</p><p style={{ margin: 0 }}>Run your bot — jobs will appear here automatically from SQL Server.</p></div></div>);
+export default function JobsTable({ jobs, onApply, onView }) {
+  const list = jobs || [];
+  const badge = (s) => {
+    if (s === "APPLIED") return { bg: "#dcfce7", color: "#166534" };
+    if (s === "SKIPPED") return { bg: "#fee2e2", color: "#991b1b" };
+    return { bg: "#f1f5f9", color: "#475569" };
+  };
+  const handleView = (j) => { if (onView) onView(j); else if (onApply) onApply(j.id); };
   return (
-    <div className="card">
-      <div className="card-head"><h3>Recent Jobs — Click a row to see Why Skipped / Questions Filled</h3><span>{jobs.length} jobs</span></div>
-      <table><thead><tr><th>Job</th><th>Portal</th><th>Match</th><th>Status</th><th>Invite</th><th></th></tr></thead>
-      <tbody>{jobs.map(j => (
-        <tr key={j.id} onClick={() => openDetail(j.id)} style={{ cursor: "pointer" }}>
-          <td><b>{j.title}</b><br /><small>{j.company} • {j.location}</small></td>
-          <td><span className="portal">{j.portal}</span></td>
-          <td><b className={j.match > 80 ? "green" : "grey"}>{j.match}%</b></td>
-          <td><span className={`status ${j.status}`}>{j.status}</span></td>
-          <td>{j.invite ? "📩 Yes" : "—"}</td>
-          <td>{j.status !== "APPLIED" && j.match > 80 ? <button className="btn-apply" onClick={(e) => { e.stopPropagation(); onApply(j.id); }}>Apply Now</button> : <span>View →</span>}</td>
-        </tr>
-      ))}</tbody></table>
-      {detail && (
-        <div style={{ marginTop: "16px", background: "rgba(0,0,0,0.25)", padding: "16px", borderRadius: "14px", border: "1px solid rgba(255,255,255,0.12)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <h3 style={{ margin: 0 }}>{detail.title} @ {detail.company}</h3>
-            <button onClick={() => setDetail(null)} style={{ background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", cursor: "pointer" }}>✕ Close</button>
-          </div>
-          <p><b>Portal:</b> {detail.portal} | <b>Status:</b> {detail.status} | <b>Match:</b> {detail.match}% | <b>Invite:</b> {detail.invite ? `Yes from ${detail.recruiter}` : "No"}</p>
-          {detail.skip_reason && <p style={{ background: "#7f1d1d", padding: "10px", borderRadius: "10px" }}><b>❌ Why Skipped:</b> {detail.skip_reason}</p>}
-          {detail.questions && <div><b>✅ Questions Filled:</b><pre style={{ whiteSpace: "pre-wrap", background: "#0f172a", padding: "10px", borderRadius: "10px", fontSize: "13px" }}>{detail.questions.split("|").join("\n")}</pre></div>}
-          {!detail.questions && detail.status === "APPLIED" && <p style={{ color: "#94a3b8" }}>No questions were asked for this job.</p>}
-          {detail.applied_at && <p><b>Applied At:</b> {detail.applied_at}</p>}
-        </div>
-      )}
+    <div style={{ background: "#fff", border: "1px solid #e0e7ff", borderRadius: 16, overflow: "hidden" }}>
+      <div style={{ padding: "16px 18px 10px" }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>Recent Jobs</h3>
+        <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>{list.length} jobs</p>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr style={{ background: "#f8fafc" }}>{["Job", "Portal", "Match", "Status", "Invite", ""].map((h) => (<th key={h} style={{ textAlign: "left", padding: "10px 14px", fontSize: 11, color: "#64748b" }}>{h}</th>))}</tr></thead>
+          <tbody>
+            {list.map((j) => { const b = badge(j.status); return (
+              <tr key={j.id} onClick={() => handleView(j)} style={{ borderBottom: "1px solid #f1f5f9", cursor: "pointer" }}>
+                <td style={{ padding: "12px 14px" }}><div style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>{j.title}</div><div style={{ fontSize: 12, color: "#64748b" }}>{j.company} - {j.location || "India"}</div></td>
+                <td style={{ padding: "12px 14px", fontSize: 13 }}>{j.portal}</td>
+                <td style={{ padding: "12px 14px" }}><b style={{ color: (j.match || 0) >= 80 ? "#16a34a" : "#dc2626" }}>{j.match}%</b></td>
+                <td style={{ padding: "12px 14px" }}><span style={{ fontSize: 11, fontWeight: 800, background: b.bg, color: b.color, padding: "4px 9px", borderRadius: 999 }}>{j.status || "-"}</span></td>
+                <td style={{ padding: "12px 14px", fontSize: 13 }}>{j.invite ? "Yes" : "-"}</td>
+                <td style={{ padding: "12px 14px", textAlign: "right" }}><button onClick={(e) => { e.stopPropagation(); handleView(j); }} style={{ background: "#0f172a", color: "#fff", border: "none", padding: "7px 12px", borderRadius: 8, fontSize: 12, fontWeight: 700 }}>View</button></td>
+              </tr>
+            ); })}
+            {list.length === 0 && <tr><td colSpan={6} style={{ padding: 20, textAlign: "center", color: "#64748b" }}>No jobs yet</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
